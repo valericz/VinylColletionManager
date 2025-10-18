@@ -1,0 +1,97 @@
+﻿@* 顶部导航栏 - 黑色主题 *@
+
+<nav class="minimal-navbar">
+    <div class="minimal-container">
+        <a class="minimal-brand" href="">🎵 Vinyl Manager</a>
+
+        <div class="minimal-nav">
+            <NavLink class="minimal-link" href="collection" Match="NavLinkMatch.All">
+                Collection
+            </NavLink>
+            <NavLink class="minimal-link" href="statistics">
+                Statistics
+            </NavLink>
+            <NavLink class="minimal-link" href="wishlist">
+                Wishlist
+            </NavLink>
+            <NavLink class="minimal-link minimal-btn-nav" href="addedit">
+                Add New
+            </NavLink>
+        </div>
+    </div>
+</nav>
+
+<style>
+    .minimal-navbar {
+        background: #000;
+        border-bottom: 1px solid #222;
+        padding: 0;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+    }
+
+    .minimal-container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .minimal-brand {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: #fff;
+        text-decoration: none;
+        transition: opacity 0.2s ease;
+    }
+
+    .minimal-brand:hover {
+        opacity: 0.7;
+    }
+
+    .minimal-nav {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+
+    .minimal-link {
+        padding: 0.5rem 1.25rem;
+        color: #999;
+        text-decoration: none;
+        font-weight: 500;
+        border-radius: 8px;
+        transition: all 0.2s ease;
+    }
+
+    .minimal-link:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .minimal-link.active {
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .minimal-btn-nav {
+        background: #fff;
+        color: #000 !important;
+        margin-left: 1rem;
+        padding: 0.5rem 1.5rem;
+        border-radius: 20px;
+    }
+
+    .minimal-btn-nav:hover {
+        background: #f0f0f0;
+        color: #000 !important;
+    }
+
+    .minimal-btn-nav.active {
+        background: #fff;
+        color: #000 !important;
+    }
+</style>

@@ -1,0 +1,305 @@
+@page "/wishlist"
+@using VinylCollectionManager.Data.Models
+@using VinylCollectionManager.Data.Interfaces
+@using VinylCollectionManager.Extensions
+@using VinylCollectionManager.Services
+@inject IRepository<VinylRecord> Repository
+@inject IStatisticsService StatisticsService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>Wishlist</PageTitle>
+
+<div class="container py-4">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="display-6 fw-bold mb-0">Wishlist</h1>
+        <div class="text-muted">
+            @wishlistRecords.Count items · $@wishlistRecords.Sum(r => r.Price).ToString("F2") total
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    @if (wishlistRecords.Any())
+    {
+        <div class="row g-3 mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-label">Average Price</div>
+                    <div class="stat-value">$@averageWishlistPrice.ToString("F2")</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-label">Most Expensive</div>
+                    <div class="stat-value">@GetMostExpensiveWishlist()?.GetFormattedPrice()</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-label">Cheapest</div>
+                    <div class="stat-value">@GetCheapestWishlist()?.GetFormattedPrice()</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-label">Budget Needed</div>
+                    <div class="stat-value">$@wishlistRecords.Sum(r => r.Price).ToString("F2")</div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Filters -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <select class="form-select minimal-input" @bind="sortBy">
+                <option value="added_desc">Recently Added</option>
+                <option value="price_asc">Price: Low to High</option>
+                <option value="price_desc">Price: High to Low</option>
+                <option value="year_desc">Newest Releases</option>
+                <option value="year_asc">Oldest Releases</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <input type="number" class="form-control minimal-input" placeholder="Max price filter..."
+                @bind="maxPriceFilter" @bind:event="oninput" />
+        </div>
+    </div>
+
+    <!-- Wishlist Grid -->
+    <div class="row g-4">
+        @foreach (var record in GetSortedWishlist())
+        {
+            var isPricey = record.Price > averageWishlistPrice * 1.5m;
+            var isGoodDeal = record.Price < averageWishlistPrice * 0.7m;
+
+            <div class="col-sm-6 col-md-4 col-lg-3">
+                <div class="minimal-card wishlist-card">
+                    <!-- Price Badge -->
+                    @if (isPricey)
+                    {
+                        <div class="price-badge high-price">High Priority</div>
+                    }
+                    else if (isGoodDeal)
+                    {
+                        <div class="price-badge good-deal">Good Deal</div>
+                    }
+
+                    <!-- Cover Image -->
+                    @if (!string.IsNullOrEmpty(record.CoverImageUrl))
+                    {
+                        <div class="minimal-card-image" style="background-image: url('@record.CoverImageUrl');">
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="minimal-card-image minimal-card-placeholder">
+                            <span>💭</span>
+                        </div>
+                    }
+
+                    <!-- Info -->
+                    <div class="minimal-card-body">
+                        <div class="minimal-card-title">@record.Title</div>
+                        <div class="minimal-card-subtitle">@record.Artist</div>
+
+                        <div class="minimal-tags">
+                            <span>@record.ReleaseYear</span>
+                            <span>@record.Format</span>
+                            @if (record.IsVintage())
+                            {
+                                <span class="vintage-tag">Vintage</span>
+                            }
+                        </div>
+
+                        <div class="minimal-card-price"
+                            style="color: @(isPricey ? "#e74c3c" : isGoodDeal ? "#27ae60" : "#000");">
+                            @record.GetFormattedPrice()
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="minimal-card-actions">
+                        <button class="minimal-btn-primary" @onclick="() => MoveToCollection(record)">
+                            Got It
+                        </button>
+                        <div class="d-flex gap-2 mt-2">
+                            <button class="minimal-btn-icon flex-fill" @onclick="() => EditRecord(record.Id)">
+                                ✏️
+                            </button>
+                            <button class="minimal-btn-icon flex-fill" @onclick="() => DeleteRecord(record.Id)">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!wishlistRecords.Any())
+    {
+        <div class="empty-state">
+            <div class="empty-state-icon">💭</div>
+            <h3>Your wishlist is empty</h3>
+            <p class="text-muted">Start adding records you want to collect</p>
+            <button class="minimal-btn" @onclick="NavigateToAdd">
+                Add to Wishlist
+            </button>
+        </div>
+    }
+</div>
+
+<!-- Additional Minimal Styles for Wishlist -->
+<style>
+    .stat-card {
+        background: white;
+        border: 1px solid #f0f0f0;
+        border-radius: 12px;
+        padding: 1.25rem;
+        text-align: center;
+    }
+
+    .stat-label {
+        font-size: 0.85rem;
+        color: #666;
+        margin-bottom: 0.5rem;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #000;
+    }
+
+    .wishlist-card {
+        position: relative;
+    }
+
+    .price-badge {
+        position: absolute;
+        top: 0.75rem;
+        right: 0.75rem;
+        padding: 0.35rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        z-index: 10;
+        backdrop-filter: blur(8px);
+    }
+
+    .high-price {
+        background: rgba(231, 76, 60, 0.9);
+        color: white;
+    }
+
+    .good-deal {
+        background: rgba(39, 174, 96, 0.9);
+        color: white;
+    }
+
+    .minimal-btn-primary {
+        width: 100%;
+        padding: 0.75rem;
+        border: none;
+        background: #000;
+        color: white;
+        border-radius: 24px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .minimal-btn-primary:hover {
+        background: #333;
+        transform: translateY(-2px);
+    }
+
+    .minimal-btn {
+        padding: 0.75rem 2rem;
+        border: none;
+        background: #000;
+        color: white;
+        border-radius: 24px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .minimal-btn:hover {
+        background: #333;
+        transform: translateY(-2px);
+    }
+</style>
+
+@code {
+    private List<VinylRecord> wishlistRecords = new();
+    private string sortBy = "added_desc";
+    private decimal? maxPriceFilter = null;
+    private decimal averageWishlistPrice = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadWishlist();
+    }
+
+    private async Task LoadWishlist()
+    {
+        var allRecords = await Repository.GetAllAsync();
+        wishlistRecords = allRecords.Where(r => r.IsWishlist).ToList();
+        averageWishlistPrice = wishlistRecords.Any() ? wishlistRecords.Average(r => r.Price) : 0;
+    }
+
+    private IEnumerable<VinylRecord> GetSortedWishlist()
+    {
+        var query = wishlistRecords.AsEnumerable();
+
+        if (maxPriceFilter.HasValue)
+        {
+            query = query.Where(r => r.Price <= maxPriceFilter.Value);
+        }
+
+        query = sortBy switch
+        {
+            "price_asc" => query.OrderBy(r => r.Price),
+            "price_desc" => query.OrderByDescending(r => r.Price),
+            "year_asc" => query.OrderBy(r => r.ReleaseYear),
+            "year_desc" => query.OrderByDescending(r => r.ReleaseYear),
+            "added_desc" => query.OrderByDescending(r => r.DateAdded),
+            _ => query.OrderByDescending(r => r.DateAdded)
+        };
+
+        return query;
+    }
+
+    private VinylRecord? GetMostExpensiveWishlist() =>
+    wishlistRecords.OrderByDescending(r => r.Price).FirstOrDefault();
+
+    private VinylRecord? GetCheapestWishlist() =>
+    wishlistRecords.OrderBy(r => r.Price).FirstOrDefault();
+
+    private async Task MoveToCollection(VinylRecord record)
+    {
+        record.IsWishlist = false;
+        await Repository.UpdateAsync(record);
+
+        if (StatisticsService is StatisticsService service)
+        {
+            service.OnCollectionChanged("MovedToCollection", record.Id, record.Title);
+        }
+
+        await LoadWishlist();
+    }
+
+    private void NavigateToAdd() => Navigation.NavigateTo("/addedit");
+    private void EditRecord(int id) => Navigation.NavigateTo($"/addedit/{id}");
+
+    private async Task DeleteRecord(int id)
+    {
+        if (await Repository.DeleteAsync(id))
+        {
+            await LoadWishlist();
+        }
+    }
+}

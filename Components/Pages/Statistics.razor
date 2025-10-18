@@ -1,0 +1,415 @@
+@page "/statistics"
+@using VinylCollectionManager.Data.Models
+@using VinylCollectionManager.Data.Interfaces
+@using VinylCollectionManager.Extensions
+@inject IStatisticsService StatisticsService
+@inject IRepository<VinylRecord> Repository
+@rendermode InteractiveServer
+
+<PageTitle>Statistics</PageTitle>
+
+<div class="stats-layout">
+    <!-- Grid of Interactive Cards -->
+    <div class="stats-grid">
+        <!-- Card 1: Total Records -->
+        <div class="stat-card card-blue" @onclick='() => SelectView("total")'>
+            <div class="card-number">@totalRecords</div>
+            <div class="card-label">TOTAL<br />RECORDS</div>
+            <div class="card-footer">
+                @totalRecords items in collection
+            </div>
+        </div>
+
+        <!-- Card 2: Total Value -->
+        <div class="stat-card card-green" @onclick='() => SelectView("value")'>
+            <div class="card-number">$@totalValue.ToString("F0")</div>
+            <div class="card-label">TOTAL<br />VALUE</div>
+            <div class="card-footer">
+                Combined worth
+            </div>
+        </div>
+
+        <!-- Card 3: Average Price -->
+        <div class="stat-card card-purple" @onclick='() => SelectView("average")'>
+            <div class="card-number">$@averagePrice.ToString("F0")</div>
+            <div class="card-label">AVERAGE<br />PRICE</div>
+            <div class="card-footer">
+                Per record
+            </div>
+        </div>
+
+        <!-- Card 4: Genres -->
+        <div class="stat-card card-orange" @onclick='() => SelectView("genres")'>
+            <div class="card-number">@genreData.Count</div>
+            <div class="card-label">MUSIC<br />GENRES</div>
+            <div class="card-footer">
+                Different styles
+            </div>
+        </div>
+
+        <!-- Card 5: By Genre (Large Card) -->
+        <div class="stat-card card-large card-dark" @onclick='() => SelectView("genre-detail")'>
+            <div class="card-header">BY GENRE</div>
+            <div class="genre-breakdown">
+                @foreach (var item in genreData.OrderByDescending(x => x.Value).Take(5))
+                {
+                    var percentage = totalRecords > 0 ? (item.Value * 100.0 / totalRecords) : 0;
+                    <div class="genre-item">
+                        <div class="genre-info">
+                            <span class="genre-name">@item.Key</span>
+                            <span class="genre-count">@item.Value</span>
+                        </div>
+                        <div class="genre-bar">
+                            <div class="genre-fill" style="width: @percentage%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Card 6: By Decade (Large Card) -->
+        <div class="stat-card card-large card-accent" @onclick='() => SelectView("decade-detail")'>
+            <div class="card-header">BY DECADE</div>
+            <div class="decade-grid">
+                @foreach (var item in decadeData.OrderByDescending(x => x.Key))
+                {
+                    <div class="decade-item">
+                        <div class="decade-year">@item.Key's</div>
+                        <div class="decade-count">@item.Value</div>
+                        <div class="decade-bars">
+                            @for (int i = 0; i < item.Value; i++)
+                            {
+                                <div class="decade-bar"></div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Card 7: Most Expensive -->
+        <div class="stat-card card-red" @onclick='() => SelectView("expensive")'>
+            <div class="card-label-small">MOST EXPENSIVE</div>
+            <div class="card-title">@GetMostExpensiveRecord()?.Title</div>
+            <div class="card-subtitle">@GetMostExpensiveRecord()?.Artist</div>
+            <div class="card-price">$@GetMostExpensiveRecord()?.Price.ToString("F2")</div>
+        </div>
+
+        <!-- Card 8: Vintage Count -->
+        <div class="stat-card card-yellow" @onclick='() => SelectView("vintage")'>
+            <div class="card-number">@records.Count(r => !r.IsWishlist && r.IsVintage())</div>
+            <div class="card-label">VINTAGE<br />RECORDS</div>
+            <div class="card-footer">
+                Over 30 years old
+            </div>
+        </div>
+
+        <!-- Card 9: Wishlist -->
+        <div class="stat-card card-pink" @onclick='() => SelectView("wishlist")'>
+            <div class="card-number">@wishlistCount</div>
+            <div class="card-label">WISHLIST<br />ITEMS</div>
+            <div class="card-footer">
+                To collect
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modern Statistics Styles -->
+<style>
+    .stats-layout {
+        background: #f5f5f5;
+        min-height: calc(100vh - 60px);
+        padding: 2rem;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        max-width: 1600px;
+        margin: 0 auto;
+    }
+
+    /* Base Card Styles */
+    .stat-card {
+        background: white;
+        border-radius: 16px;
+        padding: 2rem;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: currentColor;
+        opacity: 0.8;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    }
+
+    .card-large {
+        grid-column: span 2;
+    }
+
+    /* Card Colors */
+    .card-blue {
+        color: #3b82f6;
+    }
+
+    .card-green {
+        color: #10b981;
+    }
+
+    .card-purple {
+        color: #8b5cf6;
+    }
+
+    .card-orange {
+        color: #f59e0b;
+    }
+
+    .card-red {
+        color: #ef4444;
+    }
+
+    .card-yellow {
+        color: #eab308;
+    }
+
+    .card-pink {
+        color: #ec4899;
+    }
+
+    .card-dark {
+        background: #1a1a1a;
+        color: #fff;
+    }
+
+    .card-accent {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: #fff;
+    }
+
+    /* Card Content */
+    .card-number {
+        font-size: 4rem;
+        font-weight: 900;
+        line-height: 1;
+        margin-bottom: 0.5rem;
+    }
+
+    .card-label {
+        font-size: 1.1rem;
+        font-weight: 700;
+        line-height: 1.2;
+        letter-spacing: 1px;
+        color: #666;
+    }
+
+    .card-dark .card-label,
+    .card-accent .card-label {
+        color: rgba(255, 255, 255, 0.7);
+    }
+
+    .card-footer {
+        font-size: 0.85rem;
+        color: #999;
+        margin-top: 1rem;
+    }
+
+    .card-dark .card-footer,
+    .card-accent .card-footer {
+        color: rgba(255, 255, 255, 0.5);
+    }
+
+    .card-header {
+        font-size: 1.2rem;
+        font-weight: 700;
+        letter-spacing: 2px;
+        margin-bottom: 1.5rem;
+    }
+
+    .card-label-small {
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 1px;
+        color: #999;
+        margin-bottom: 1rem;
+    }
+
+    .card-title {
+        font-size: 1.3rem;
+        font-weight: 700;
+        color: #000;
+        margin-bottom: 0.5rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .card-subtitle {
+        font-size: 1rem;
+        color: #666;
+        margin-bottom: 1rem;
+    }
+
+    .card-price {
+        font-size: 2rem;
+        font-weight: 900;
+        color: currentColor;
+    }
+
+    /* Genre Breakdown */
+    .genre-breakdown {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .genre-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .genre-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+    }
+
+    .genre-name {
+        font-weight: 600;
+    }
+
+    .genre-count {
+        opacity: 0.7;
+    }
+
+    .genre-bar {
+        height: 6px;
+        background: rgba(255, 255, 255, 0.2);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+
+    .genre-fill {
+        height: 100%;
+        background: rgba(255, 255, 255, 0.8);
+        transition: width 0.5s ease;
+    }
+
+    /* Decade Grid */
+    .decade-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+    }
+
+    .decade-item {
+        text-align: center;
+    }
+
+    .decade-year {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+
+    .decade-count {
+        font-size: 2.5rem;
+        font-weight: 900;
+        margin-bottom: 0.5rem;
+    }
+
+    .decade-bars {
+        display: flex;
+        gap: 4px;
+        justify-content: center;
+    }
+
+    .decade-bar {
+        width: 8px;
+        height: 24px;
+        background: rgba(255, 255, 255, 0.6);
+        border-radius: 4px;
+    }
+
+    /* Responsive */
+    @@media (max-width: 1400px) {
+        .stats-grid {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    @@media (max-width: 1024px) {
+        .stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .stats-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .card-large {
+            grid-column: span 1;
+        }
+    }
+</style>
+
+@code {
+    private List<VinylRecord> records = new();
+    private int totalRecords = 0;
+    private int wishlistCount = 0;
+    private decimal totalValue = 0;
+    private decimal averagePrice = 0;
+    private Dictionary<string, int> genreData = new();
+    private Dictionary<int, int> decadeData = new();
+    private string selectedView = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadStatistics();
+    }
+
+    private async Task LoadStatistics()
+    {
+        totalRecords = await StatisticsService.GetTotalRecordsCountAsync();
+        totalValue = await StatisticsService.GetTotalCollectionValueAsync();
+        averagePrice = await StatisticsService.GetAveragePriceAsync();
+        genreData = await StatisticsService.GetRecordsByGenreAsync();
+        decadeData = await StatisticsService.GetRecordsByDecadeAsync();
+
+        var allRecords = await Repository.GetAllAsync();
+        records = allRecords.ToList();
+        wishlistCount = allRecords.Count(r => r.IsWishlist);
+    }
+
+    private VinylRecord? GetMostExpensiveRecord()
+    {
+        return records.Where(r => !r.IsWishlist)
+        .OrderByDescending(r => r.Price)
+        .FirstOrDefault();
+    }
+
+    private void SelectView(string view)
+    {
+        selectedView = view;
+        // Future: Could expand a modal or navigate to detailed view
+    }
+}

@@ -1,0 +1,393 @@
+@page "/addedit"
+@page "/addedit/{Id:int}"
+@using VinylCollectionManager.Data.Models
+@using VinylCollectionManager.Data.Interfaces
+@using VinylCollectionManager.Services
+@inject IRepository<VinylRecord> Repository
+@inject IStatisticsService StatisticsService
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>@(Id.HasValue ? "Edit" : "Add") Record</PageTitle>
+
+<div class="addedit-layout">
+    <!-- Centered Form Container -->
+    <div class="form-container">
+        <h1 class="form-title">@(Id.HasValue ? "Edit" : "Add New") Vinyl Record</h1>
+
+        <EditForm Model="record" OnValidSubmit="HandleSubmit">
+            <DataAnnotationsValidator />
+
+            <!-- Two Column Layout -->
+            <div class="form-grid">
+                <!-- Left Column -->
+                <div class="form-column">
+                    <div class="form-group">
+                        <label>Title *</label>
+                        <InputText class="form-input" @bind-Value="record.Title" placeholder="Enter album title" />
+                        <ValidationMessage For="() => record.Title" />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Artist *</label>
+                        <InputText class="form-input" @bind-Value="record.Artist" placeholder="Enter artist name" />
+                        <ValidationMessage For="() => record.Artist" />
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Genre *</label>
+                            <InputSelect class="form-input" @bind-Value="record.Genre">
+                                <option value="">Select Genre</option>
+                                <option value="Rock">Rock</option>
+                                <option value="Pop">Pop</option>
+                                <option value="Jazz">Jazz</option>
+                                <option value="Classical">Classical</option>
+                                <option value="Electronic">Electronic</option>
+                                <option value="Hip Hop">Hip Hop</option>
+                                <option value="Alternative">Alternative</option>
+                                <option value="Progressive Rock">Progressive Rock</option>
+                            </InputSelect>
+                            <ValidationMessage For="() => record.Genre" />
+                        </div>
+
+                        <div class="form-group">
+                            <label>Release Year *</label>
+                            <InputNumber class="form-input" @bind-Value="record.ReleaseYear" placeholder="1969" />
+                            <ValidationMessage For="() => record.ReleaseYear" />
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Format *</label>
+                            <InputSelect class="form-input" @bind-Value="record.Format">
+                                <option value="LP">LP (12" Album)</option>
+                                <option value="EP">EP (Extended Play)</option>
+                                <option value="Single">Single (7")</option>
+                                <option value="Box Set">Box Set</option>
+                            </InputSelect>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Label</label>
+                            <InputText class="form-input" @bind-Value="record.Label" placeholder="Record label" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column -->
+                <div class="form-column">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Price * ($)</label>
+                            <InputNumber class="form-input" @bind-Value="record.Price" placeholder="45.99" />
+                            <ValidationMessage For="() => record.Price" />
+                        </div>
+
+                        <div class="form-group">
+                            <label>Condition (1-10)</label>
+                            <InputNumber class="form-input" @bind-Value="record.Condition" placeholder="8" />
+                            <ValidationMessage For="() => record.Condition" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Cover Image URL</label>
+                        <InputText class="form-input" @bind-Value="record.CoverImageUrl"
+                            placeholder="https://example.com/cover.jpg" />
+                        @if (!string.IsNullOrEmpty(record.CoverImageUrl))
+                        {
+                            <div class="image-preview">
+                                <img src="@record.CoverImageUrl" alt="Preview" onerror="this.style.display='none'" />
+                            </div>
+                        }
+                    </div>
+
+                    <div class="form-group">
+                        <label>Notes</label>
+                        <InputTextArea class="form-input form-textarea" @bind-Value="record.Notes"
+                            placeholder="Add any notes about this record..." rows="4" />
+                    </div>
+
+                    <div class="form-checkbox">
+                        <InputCheckbox @bind-Value="record.IsWishlist" id="wishlistCheck" />
+                        <label for="wishlistCheck">Add to Wishlist (not in collection yet)</label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">
+                    @(Id.HasValue ? "Update" : "Add") Record
+                </button>
+                <button type="button" class="btn-secondary" @onclick="Cancel">
+                    Cancel
+                </button>
+            </div>
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="message-alert">@message</div>
+            }
+        </EditForm>
+
+        <!-- Tips at Bottom -->
+        <div class="tips-footer">
+            💡 All fields marked with * are required • Condition: 10 = Mint, 1 = Poor
+        </div>
+    </div>
+</div>
+
+<!-- Modern Form Styles -->
+<style>
+    .addedit-layout {
+        min-height: calc(100vh - 60px);
+        background: #fafafa;
+        padding: 2rem;
+    }
+
+    .tips-footer {
+        margin-top: 2rem;
+        text-align: center;
+        background: #000;
+        color: #fff;
+        padding: 1rem 1.5rem;
+        border-radius: 24px;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+
+    .form-container {
+        max-width: 900px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 16px;
+        padding: 3rem;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .form-title {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 2rem;
+        text-align: center;
+        color: #000;
+    }
+
+    .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 2rem;
+        margin-bottom: 2rem;
+    }
+
+    .form-column {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    .form-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .form-group label {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 0.5rem;
+    }
+
+    .form-input {
+        padding: 0.75rem 1rem;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        transition: all 0.2s ease;
+        background: white;
+    }
+
+    .form-input:focus {
+        outline: none;
+        border-color: #000;
+        box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .form-textarea {
+        resize: vertical;
+        min-height: 100px;
+    }
+
+    .form-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .form-checkbox input {
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+
+    .form-checkbox label {
+        font-size: 0.95rem;
+        color: #666;
+        cursor: pointer;
+        margin: 0;
+    }
+
+    .image-preview {
+        margin-top: 1rem;
+        border-radius: 8px;
+        overflow: hidden;
+        max-width: 200px;
+    }
+
+    .image-preview img {
+        width: 100%;
+        height: auto;
+        display: block;
+    }
+
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        padding-top: 1rem;
+    }
+
+    .btn-primary,
+    .btn-secondary {
+        padding: 0.875rem 2.5rem;
+        border: none;
+        border-radius: 24px;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+        background: #000;
+        color: white;
+    }
+
+    .btn-primary:hover {
+        background: #333;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-secondary {
+        background: #f5f5f5;
+        color: #666;
+    }
+
+    .btn-secondary:hover {
+        background: #e0e0e0;
+        color: #333;
+    }
+
+    .message-alert {
+        margin-top: 1.5rem;
+        padding: 1rem;
+        background: #f0f9ff;
+        border: 1px solid #0284c7;
+        border-radius: 8px;
+        color: #0369a1;
+        text-align: center;
+        font-weight: 500;
+    }
+
+    .validation-message {
+        color: #ef4444;
+        font-size: 0.85rem;
+        margin-top: 0.25rem;
+    }
+
+    /* Responsive */
+    @@media (max-width: 768px) {
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .form-container {
+            padding: 2rem 1.5rem;
+        }
+    }
+</style>
+
+@code {
+    [Parameter]
+    public int? Id { get; set; }
+
+    private VinylRecord record = new();
+    private string message = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Id.HasValue)
+        {
+            var existing = await Repository.GetByIdAsync(Id.Value);
+            if (existing != null)
+            {
+                record = existing;
+            }
+        }
+        else
+        {
+            record.DateAdded = DateTime.Now;
+            record.Format = "LP";
+            record.Condition = 8;
+        }
+    }
+
+    private async Task HandleSubmit()
+    {
+        try
+        {
+            if (Id.HasValue)
+            {
+                await Repository.UpdateAsync(record);
+                message = "Record updated successfully!";
+
+                if (StatisticsService is StatisticsService service)
+                {
+                    service.OnCollectionChanged("Update", record.Id, record.Title);
+                }
+            }
+            else
+            {
+                await Repository.AddAsync(record);
+                message = "Record added successfully!";
+
+                if (StatisticsService is StatisticsService service)
+                {
+                    service.OnCollectionChanged("Add", record.Id, record.Title);
+                }
+            }
+
+            await Task.Delay(1500);
+            Navigation.NavigateTo("/collection");
+        }
+        catch (Exception ex)
+        {
+            message = $"Error: {ex.Message}";
+        }
+    }
+
+    private void Cancel()
+    {
+        Navigation.NavigateTo("/collection");
+    }
+}

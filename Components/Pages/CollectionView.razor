@@ -1,0 +1,439 @@
+@page "/collection"
+@using VinylCollectionManager.Data.Models
+@using VinylCollectionManager.Data.Interfaces
+@using VinylCollectionManager.Extensions
+@inject IRepository<VinylRecord> Repository
+@inject NavigationManager Navigation
+@rendermode InteractiveServer
+
+<PageTitle>My Collection</PageTitle>
+
+<div class="music-pharmacy-layout">
+    <!-- Left Sidebar with Genres -->
+    <div class="genre-sidebar">
+        <h2 class="sidebar-title">VINYL<br />COLLECTION<br />MANAGER</h2>
+
+        <div class="genre-list">
+            <div class="genre-category">GENRES</div>
+
+            <div class="genre-item @(selectedGenre == "" ? "active" : "")" @onclick='() => SelectGenre("")'>
+                ALL RECORDS
+            </div>
+
+            @foreach (var genre in GetAllGenres())
+            {
+                <div class="genre-item @(selectedGenre == genre ? "active" : "")" @onclick='() => SelectGenre(genre)'>
+                    @genre.ToUpper()
+                </div>
+            }
+        </div>
+
+        <div class="stats-mini">
+            <div>@records.Count(r => !r.IsWishlist) RECORDS</div>
+            <div>$@records.Where(r => !r.IsWishlist).Sum(r => r.Price).ToString("F2")</div>
+        </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="main-content">
+        <!-- Hero Section with Genre Title -->
+        <div class="hero-section">
+            <div class="genre-display">
+                @if (string.IsNullOrEmpty(selectedGenre))
+                {
+                    <h1 class="genre-title">ALL<br />RECORDS</h1>
+                }
+                else
+                {
+                    <h1 class="genre-title">@selectedGenre.ToUpper()</h1>
+                }
+            </div>
+
+            <!-- Album Covers Preview -->
+            <div class="album-preview">
+                @foreach (var record in GetFilteredRecords().Take(3))
+                {
+                    @if (!string.IsNullOrEmpty(record.CoverImageUrl))
+                    {
+                        <div class="preview-disc" style="background-image: url('@record.CoverImageUrl');"></div>
+                    }
+                }
+            </div>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-section">
+            <input type="text" class="pharmacy-search" placeholder="Search collection..." @bind="searchKeyword"
+                @bind:event="oninput" />
+        </div>
+
+        <!-- Records Grid -->
+        <div class="records-grid">
+            @foreach (var record in GetFilteredRecords())
+            {
+                <div class="record-card" @onclick="() => EditRecord(record.Id)">
+                    <div class="record-cover">
+                        @if (!string.IsNullOrEmpty(record.CoverImageUrl))
+                        {
+                            <img src="@record.CoverImageUrl" alt="@record.Title" />
+                        }
+                        else
+                        {
+                            <div class="no-cover">🎵</div>
+                        }
+
+                        @if (record.IsVintage())
+                        {
+                            <div class="vintage-badge">VINTAGE</div>
+                        }
+                    </div>
+
+                    <div class="record-info">
+                        <div class="record-title">@record.Title</div>
+                        <div class="record-artist">@record.Artist</div>
+                        <div class="record-meta">
+                            <span>@record.ReleaseYear</span>
+                            <span>•</span>
+                            <span>@record.GetFormattedPrice()</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (!GetFilteredRecords().Any())
+        {
+            <div class="empty-message">
+                <h3>No records in this genre yet</h3>
+                <p>Browse other genres or add new records</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Music Pharmacy Inspired Styles -->
+<style>
+    .music-pharmacy-layout {
+        display: flex;
+        min-height: calc(100vh - 60px);
+        background: #000;
+        color: #fff;
+    }
+
+    /* Sidebar Styles */
+    .genre-sidebar {
+        width: 280px;
+        background: #111;
+        padding: 2rem;
+        position: sticky;
+        top: 60px;
+        height: calc(100vh - 60px);
+        overflow-y: auto;
+        border-right: 1px solid #333;
+    }
+
+    .sidebar-title {
+        font-size: 1.35rem;
+        font-weight: 700;
+        line-height: 1.2;
+        margin-bottom: 3rem;
+        letter-spacing: -0.5px;
+    }
+
+    .genre-category {
+        font-size: 0.75rem;
+        color: #666;
+        margin-bottom: 1rem;
+        font-weight: 600;
+        letter-spacing: 1px;
+    }
+
+    .genre-list {
+        margin-bottom: 3rem;
+    }
+
+    .genre-item {
+        padding: 0.75rem 1rem;
+        margin-bottom: 0.5rem;
+        cursor: pointer;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+        font-weight: 500;
+        font-size: 0.95rem;
+        color: #999;
+    }
+
+    .genre-item:hover {
+        background: rgba(255, 255, 255, 0.05);
+        color: #fff;
+        transform: translateX(4px);
+    }
+
+    .genre-item.active {
+        background: #fff;
+        color: #000;
+        font-weight: 600;
+    }
+
+    .stats-mini {
+        padding-top: 2rem;
+        border-top: 1px solid #333;
+        font-size: 0.85rem;
+        color: #666;
+        line-height: 1.8;
+    }
+
+    /* Main Content Styles */
+    .main-content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 3rem;
+    }
+
+    /* Hero Section */
+    .hero-section {
+        position: relative;
+        min-height: 400px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+        border-radius: 20px;
+        padding: 3rem;
+        margin-bottom: 3rem;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .genre-display {
+        z-index: 2;
+    }
+
+    .genre-title {
+        font-size: 5rem;
+        font-weight: 900;
+        line-height: 0.9;
+        margin: 0;
+        text-shadow: 4px 4px 20px rgba(0, 0, 0, 0.3);
+        letter-spacing: -3px;
+    }
+
+    .album-preview {
+        display: flex;
+        gap: 1rem;
+        z-index: 2;
+    }
+
+    .preview-disc {
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background-size: cover;
+        background-position: center;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        border: 4px solid rgba(255, 255, 255, 0.2);
+        animation: float 3s ease-in-out infinite;
+    }
+
+    .preview-disc:nth-child(2) {
+        animation-delay: 0.5s;
+    }
+
+    .preview-disc:nth-child(3) {
+        animation-delay: 1s;
+    }
+
+    @@keyframes float {
+
+        0%,
+        100% {
+            transform: translateY(0px);
+        }
+
+        50% {
+            transform: translateY(-10px);
+        }
+    }
+
+    /* Search Section */
+    .search-section {
+        margin-bottom: 2rem;
+    }
+
+    .pharmacy-search {
+        width: 100%;
+        max-width: 600px;
+        padding: 1rem 1.5rem;
+        background: #1a1a1a;
+        border: 2px solid #333;
+        border-radius: 50px;
+        color: #fff;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+    }
+
+    .pharmacy-search:focus {
+        outline: none;
+        border-color: #fff;
+        background: #222;
+    }
+
+    .pharmacy-search::placeholder {
+        color: #666;
+    }
+
+    /* Records Grid */
+    .records-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 2rem;
+    }
+
+    .record-card {
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .record-card:hover {
+        transform: translateY(-8px);
+    }
+
+    .record-cover {
+        position: relative;
+        width: 100%;
+        padding-top: 100%;
+        background: #222;
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 1rem;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .record-cover img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: all 0.3s ease;
+    }
+
+    .record-card:hover .record-cover img {
+        transform: scale(1.05);
+    }
+
+    .no-cover {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        opacity: 0.5;
+    }
+
+    .vintage-badge {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+        background: #000;
+        color: #fff;
+        padding: 0.25rem 0.75rem;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+
+    .record-info {
+        color: #fff;
+    }
+
+    .record-title {
+        font-weight: 600;
+        font-size: 0.95rem;
+        margin-bottom: 0.25rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .record-artist {
+        color: #999;
+        font-size: 0.85rem;
+        margin-bottom: 0.5rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .record-meta {
+        font-size: 0.8rem;
+        color: #666;
+    }
+
+    .record-meta span {
+        margin: 0 0.25rem;
+    }
+
+    .empty-message {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: #666;
+    }
+</style>
+
+@code {
+    private List<VinylRecord> records = new();
+    private string searchKeyword = "";
+    private string selectedGenre = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRecords();
+    }
+
+    private async Task LoadRecords()
+    {
+        var allRecords = await Repository.GetAllAsync();
+        records = allRecords.ToList();
+    }
+
+    private void SelectGenre(string genre)
+    {
+        selectedGenre = genre;
+    }
+
+    private IEnumerable<VinylRecord> GetFilteredRecords()
+    {
+        var query = records.Where(r => !r.IsWishlist);
+
+        if (!string.IsNullOrWhiteSpace(selectedGenre))
+        {
+            query = query.Where(r => r.Genre == selectedGenre);
+        }
+
+        if (!string.IsNullOrWhiteSpace(searchKeyword))
+        {
+            query = query.SearchByKeyword(searchKeyword);
+        }
+
+        return query.OrderBy(r => r.Title);
+    }
+
+    private IEnumerable<string> GetAllGenres()
+    {
+        return records.Where(r => !r.IsWishlist)
+        .Select(r => r.Genre)
+        .Distinct()
+        .OrderBy(g => g);
+    }
+
+    private void EditRecord(int id)
+    {
+        Navigation.NavigateTo($"/addedit/{id}");
+    }
+}

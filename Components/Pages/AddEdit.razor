@@ -125,7 +125,31 @@
                 <button type="button" class="btn-secondary" @onclick="Cancel">
                     Cancel
                 </button>
+                @if (Id.HasValue)
+                {
+                    <button type="button" class="btn-danger" @onclick="DeleteRecord">
+                        Delete
+                    </button>
+                }
             </div>
+
+            @if (showDeleteConfirm)
+            {
+                <div class="delete-confirm-overlay">
+                    <div class="delete-confirm-dialog">
+                        <h3>Delete Record?</h3>
+                        <p>Are you sure you want to delete <strong>@record.Title</strong>? This action cannot be undone.</p>
+                        <div class="confirm-buttons">
+                            <button type="button" class="btn-danger-confirm" @onclick="ConfirmDeleteRecord">
+                                Yes, Delete
+                            </button>
+                            <button type="button" class="btn-secondary-confirm" @onclick="CancelDelete">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
 
             @if (!string.IsNullOrEmpty(message))
             {
@@ -264,10 +288,12 @@
         gap: 1rem;
         justify-content: center;
         padding-top: 1rem;
+        flex-wrap: wrap;
     }
 
     .btn-primary,
-    .btn-secondary {
+    .btn-secondary,
+    .btn-danger {
         padding: 0.875rem 2.5rem;
         border: none;
         border-radius: 24px;
@@ -298,6 +324,28 @@
         color: #333;
     }
 
+    .btn-danger {
+        background: #ef4444;
+        color: white;
+    }
+
+    .btn-danger:hover {
+        background: #dc2626;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(239, 68, 68, 0.2);
+    }
+
+    .delete-confirm-message {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        background: #fee2e2;
+        color: #991b1b;
+        border-radius: 8px;
+        font-weight: 500;
+        font-size: 0.9rem;
+        margin-right: 1rem;
+    }
+
     .message-alert {
         margin-top: 1.5rem;
         padding: 1rem;
@@ -315,6 +363,92 @@
         margin-top: 0.25rem;
     }
 
+    .delete-confirm-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    }
+
+    .delete-confirm-dialog {
+        background: white;
+        border-radius: 12px;
+        padding: 2rem;
+        max-width: 400px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: slideUp 0.3s ease;
+    }
+
+    @@keyframes slideUp {
+        from {
+            transform: translateY(20px);
+            opacity: 0;
+        }
+
+        to {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    }
+
+    .delete-confirm-dialog h3 {
+        font-size: 1.3rem;
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+        color: #000;
+    }
+
+    .delete-confirm-dialog p {
+        color: #666;
+        margin-bottom: 1.5rem;
+        line-height: 1.5;
+    }
+
+    .delete-confirm-dialog strong {
+        color: #000;
+    }
+
+    .confirm-buttons {
+        display: flex;
+        gap: 1rem;
+    }
+
+    .btn-danger-confirm,
+    .btn-secondary-confirm {
+        flex: 1;
+        padding: 0.75rem 1rem;
+        border: none;
+        border-radius: 8px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .btn-danger-confirm {
+        background: #ef4444;
+        color: white;
+    }
+
+    .btn-danger-confirm:hover {
+        background: #dc2626;
+    }
+
+    .btn-secondary-confirm {
+        background: #f5f5f5;
+        color: #666;
+    }
+
+    .btn-secondary-confirm:hover {
+        background: #e0e0e0;
+    }
+
     /* Responsive */
     @@media (max-width: 768px) {
         .form-grid {
@@ -323,6 +457,16 @@
 
         .form-container {
             padding: 2rem 1.5rem;
+        }
+
+        .form-actions {
+            flex-direction: column;
+        }
+
+        .btn-primary,
+        .btn-secondary,
+        .btn-danger {
+            width: 100%;
         }
     }
 </style>
@@ -390,4 +534,41 @@
     {
         Navigation.NavigateTo("/collection");
     }
+
+    private async Task DeleteRecord()
+    {
+        showDeleteConfirm = true;
+    }
+
+    private async Task ConfirmDeleteRecord()
+    {
+        if (Id.HasValue && record != null)
+        {
+            try
+            {
+                await Repository.DeleteAsync(Id.Value);
+                message = "Record deleted successfully!";
+
+                if (StatisticsService is StatisticsService service)
+                {
+                    service.OnCollectionChanged("Delete", record.Id, record.Title);
+                }
+
+                await Task.Delay(1500);
+                Navigation.NavigateTo("/collection");
+            }
+            catch (Exception ex)
+            {
+                message = $"Error deleting record: {ex.Message}";
+                showDeleteConfirm = false;
+            }
+        }
+    }
+
+    private void CancelDelete()
+    {
+        showDeleteConfirm = false;
+    }
+
+    private bool showDeleteConfirm = false;
 }

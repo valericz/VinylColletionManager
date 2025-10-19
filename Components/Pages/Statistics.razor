@@ -9,365 +9,424 @@
 <PageTitle>Statistics</PageTitle>
 
 <div class="stats-layout">
-    <!-- Grid of Interactive Cards -->
-    <div class="stats-grid">
-        <!-- Card 1: Total Records -->
-        <div class="stat-card card-blue" @onclick='() => SelectView("total")'>
-            <div class="card-number">@totalRecords</div>
-            <div class="card-label">TOTAL<br />RECORDS</div>
-            <div class="card-footer">
-                @totalRecords items in collection
+    <div class="stats-container">
+        <!-- Top Row: Key Metrics -->
+        <div class="metrics-row">
+            <div class="metric-card">
+                <div class="metric-label">Total Records</div>
+                <div class="metric-value">@totalRecords</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Total Value</div>
+                <div class="metric-value">$@totalValue.ToString("F0")</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Avg Price</div>
+                <div class="metric-value">$@averagePrice.ToString("F0")</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Genres</div>
+                <div class="metric-value">@genreData.Count</div>
             </div>
         </div>
 
-        <!-- Card 2: Total Value -->
-        <div class="stat-card card-green" @onclick='() => SelectView("value")'>
-            <div class="card-number">$@totalValue.ToString("F0")</div>
-            <div class="card-label">TOTAL<br />VALUE</div>
-            <div class="card-footer">
-                Combined worth
-            </div>
-        </div>
-
-        <!-- Card 3: Average Price -->
-        <div class="stat-card card-purple" @onclick='() => SelectView("average")'>
-            <div class="card-number">$@averagePrice.ToString("F0")</div>
-            <div class="card-label">AVERAGE<br />PRICE</div>
-            <div class="card-footer">
-                Per record
-            </div>
-        </div>
-
-        <!-- Card 4: Genres -->
-        <div class="stat-card card-orange" @onclick='() => SelectView("genres")'>
-            <div class="card-number">@genreData.Count</div>
-            <div class="card-label">MUSIC<br />GENRES</div>
-            <div class="card-footer">
-                Different styles
-            </div>
-        </div>
-
-        <!-- Card 5: By Genre (Large Card) -->
-        <div class="stat-card card-large card-dark" @onclick='() => SelectView("genre-detail")'>
-            <div class="card-header">BY GENRE</div>
-            <div class="genre-breakdown">
-                @foreach (var item in genreData.OrderByDescending(x => x.Value).Take(5))
-                {
-                    var percentage = totalRecords > 0 ? (item.Value * 100.0 / totalRecords) : 0;
-                    <div class="genre-item">
-                        <div class="genre-info">
-                            <span class="genre-name">@item.Key</span>
-                            <span class="genre-count">@item.Value</span>
-                        </div>
-                        <div class="genre-bar">
-                            <div class="genre-fill" style="width: @percentage%"></div>
-                        </div>
+        <!-- Main Content Grid -->
+        <div class="content-grid">
+            <!-- Left: Genre Donut Chart & Decade -->
+            <div class="left-section">
+                <!-- By Genre - Donut Chart -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>By Genre</h3>
                     </div>
-                }
-            </div>
-        </div>
-
-        <!-- Card 6: By Decade (Large Card) -->
-        <div class="stat-card card-large card-accent" @onclick='() => SelectView("decade-detail")'>
-            <div class="card-header">BY DECADE</div>
-            <div class="decade-grid">
-                @foreach (var item in decadeData.OrderByDescending(x => x.Key))
-                {
-                    <div class="decade-item">
-                        <div class="decade-year">@item.Key's</div>
-                        <div class="decade-count">@item.Value</div>
-                        <div class="decade-bars">
-                            @for (int i = 0; i < item.Value; i++)
+                    <div class="donut-container">
+                        <svg class="donut-chart" viewBox="0 0 240 240">
+                            @{
+                                double currentAngle = -90;
+                                var colors = new[] { "#667eea", "#764ba2", "#f093fb", "#4facfe", "#00f2fe", "#43e97b", "#fa709a", "#fee140" };
+                                int colorIndex = 0;
+                                int total = totalRecords;
+                                
+                                foreach (var item in genreData.OrderByDescending(x => x.Value))
+                                {
+                                    var percentage = total > 0 ? (item.Value * 100.0 / total) : 0;
+                                    var sliceAngle = 360 * percentage / 100;
+                                    var endAngle = currentAngle + sliceAngle;
+                                    
+                                    var startRad = currentAngle * Math.PI / 180;
+                                    var endRad = endAngle * Math.PI / 180;
+                                    
+                                    var r = 80;
+                                    var x1 = 120 + r * Math.Cos(startRad);
+                                    var y1 = 120 + r * Math.Sin(startRad);
+                                    var x2 = 120 + r * Math.Cos(endRad);
+                                    var y2 = 120 + r * Math.Sin(endRad);
+                                    
+                                    var largeArc = sliceAngle > 180 ? 1 : 0;
+                                    
+                                    var ri = 45;
+                                    var x3 = 120 + ri * Math.Cos(endRad);
+                                    var y3 = 120 + ri * Math.Sin(endRad);
+                                    var x4 = 120 + ri * Math.Cos(startRad);
+                                    var y4 = 120 + ri * Math.Sin(startRad);
+                                    
+                                    var pathData = $"M {x1:F1} {y1:F1} A {r} {r} 0 {largeArc} 1 {x2:F1} {y2:F1} L {x3:F1} {y3:F1} A {ri} {ri} 0 {largeArc} 0 {x4:F1} {y4:F1} Z";
+                                    
+                                    <path d="@pathData" fill="@colors[colorIndex % colors.Length]" opacity="0.9" />
+                                    
+                                    currentAngle = endAngle;
+                                    colorIndex++;
+                                }
+                            }
+                        </svg>
+                        <div class="donut-legend">
+                            @foreach (var item in genreData.OrderByDescending(x => x.Value).Take(5))
                             {
-                                <div class="decade-bar"></div>
+                                var percentage = totalRecords > 0 ? (item.Value * 100.0 / totalRecords) : 0;
+                                <div class="donut-legend-item">
+                                    <span class="legend-name">@item.Key</span>
+                                    <span class="legend-percent">@Math.Round(percentage)%</span>
+                                </div>
                             }
                         </div>
                     </div>
-                }
+                </div>
+
+                <!-- By Decade -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>By Decade</h3>
+                    </div>
+                    <div class="decade-list">
+                        @foreach (var item in decadeData.OrderByDescending(x => x.Key))
+                        {
+                            <div class="decade-row">
+                                <span class="decade-label">@item.Key's</span>
+                                <span class="decade-value">@item.Value</span>
+                            </div>
+                        }
+                    </div>
+                </div>
             </div>
-        </div>
 
-        <!-- Card 7: Most Expensive -->
-        <div class="stat-card card-red" @onclick='() => SelectView("expensive")'>
-            <div class="card-label-small">MOST EXPENSIVE</div>
-            <div class="card-title">@GetMostExpensiveRecord()?.Title</div>
-            <div class="card-subtitle">@GetMostExpensiveRecord()?.Artist</div>
-            <div class="card-price">$@GetMostExpensiveRecord()?.Price.ToString("F2")</div>
-        </div>
+            <!-- Right: Recently Added & Stats -->
+            <div class="right-section">
+                <!-- Recently Added Album Card with Cover -->
+                <div class="featured-card featured-with-image">
+                    @{
+                        var recentRecord = GetRecentlyAddedRecord();
+                    }
+                    @if (recentRecord != null)
+                    {
+                        @if (!string.IsNullOrEmpty(recentRecord.CoverImageUrl))
+                        {
+                            <div class="album-cover">
+                                <img src="@recentRecord.CoverImageUrl" alt="Album Cover" />
+                            </div>
+                        }
+                        <div class="featured-info">
+                            <div class="featured-label">Recently Added</div>
+                            <div class="featured-title">@recentRecord.Title</div>
+                            <div class="featured-artist">@recentRecord.Artist</div>
+                            <div class="featured-price">$@recentRecord.Price.ToString("F2")</div>
+                        </div>
+                    }
+                </div>
 
-        <!-- Card 8: Vintage Count -->
-        <div class="stat-card card-yellow" @onclick='() => SelectView("vintage")'>
-            <div class="card-number">@records.Count(r => !r.IsWishlist && r.IsVintage())</div>
-            <div class="card-label">VINTAGE<br />RECORDS</div>
-            <div class="card-footer">
-                Over 30 years old
-            </div>
-        </div>
-
-        <!-- Card 9: Wishlist -->
-        <div class="stat-card card-pink" @onclick='() => SelectView("wishlist")'>
-            <div class="card-number">@wishlistCount</div>
-            <div class="card-label">WISHLIST<br />ITEMS</div>
-            <div class="card-footer">
-                To collect
+                <!-- Stats Grid -->
+                <div class="stats-mini-grid">
+                    <div class="mini-stat">
+                        <div class="mini-label">Vintage</div>
+                        <div class="mini-value">@records.Count(r => !r.IsWishlist && r.IsVintage())</div>
+                    </div>
+                    <div class="mini-stat">
+                        <div class="mini-label">Wishlist</div>
+                        <div class="mini-value">@wishlistCount</div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Modern Statistics Styles -->
 <style>
     .stats-layout {
-        background: #f5f5f5;
+        background: #0a0a0a;
         min-height: calc(100vh - 60px);
-        padding: 2rem;
+        padding: 2rem 1rem;
     }
 
-    .stats-grid {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 1.5rem;
-        max-width: 1600px;
+    .stats-container {
+        max-width: 1400px;
         margin: 0 auto;
     }
 
-    /* Base Card Styles */
-    .stat-card {
-        background: white;
-        border-radius: 16px;
-        padding: 2rem;
-        cursor: pointer;
-        transition: all 0.3s ease;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        position: relative;
-        overflow: hidden;
+    /* Metrics Row */
+    .metrics-row {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1rem;
+        margin-bottom: 2rem;
     }
 
-    .stat-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 4px;
-        background: currentColor;
-        opacity: 0.8;
+    .metric-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 1.5rem;
+        text-align: center;
+        backdrop-filter: blur(10px);
     }
 
-    .stat-card:hover {
-        transform: translateY(-4px);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    .metric-label {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.6);
+        font-weight: 500;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.75rem;
     }
 
-    .card-large {
-        grid-column: span 2;
-    }
-
-    /* Card Colors */
-    .card-blue {
-        color: #3b82f6;
-    }
-
-    .card-green {
-        color: #10b981;
-    }
-
-    .card-purple {
-        color: #8b5cf6;
-    }
-
-    .card-orange {
-        color: #f59e0b;
-    }
-
-    .card-red {
-        color: #ef4444;
-    }
-
-    .card-yellow {
-        color: #eab308;
-    }
-
-    .card-pink {
-        color: #ec4899;
-    }
-
-    .card-dark {
-        background: #1a1a1a;
+    .metric-value {
+        font-size: 2rem;
+        font-weight: 700;
         color: #fff;
     }
 
-    .card-accent {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        color: #fff;
+    /* Content Grid */
+    .content-grid {
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 2rem;
     }
 
-    /* Card Content */
-    .card-number {
-        font-size: 4rem;
-        font-weight: 900;
-        line-height: 1;
-        margin-bottom: 0.5rem;
+    .left-section {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
     }
 
-    .card-label {
+    /* Chart Card */
+    .chart-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 1.5rem;
+        backdrop-filter: blur(10px);
+    }
+
+    .chart-header {
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        padding-bottom: 1rem;
+    }
+
+    .chart-header h3 {
         font-size: 1.1rem;
         font-weight: 700;
-        line-height: 1.2;
-        letter-spacing: 1px;
-        color: #666;
+        color: #fff;
+        margin: 0;
+        letter-spacing: 0.5px;
     }
 
-    .card-dark .card-label,
-    .card-accent .card-label {
-        color: rgba(255, 255, 255, 0.7);
+    /* Donut Chart */
+    .donut-container {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2rem;
+        padding: 1rem;
     }
 
-    .card-footer {
-        font-size: 0.85rem;
-        color: #999;
-        margin-top: 1rem;
+    .donut-chart {
+        width: 200px;
+        height: 200px;
+        flex-shrink: 0;
     }
 
-    .card-dark .card-footer,
-    .card-accent .card-footer {
+    .donut-legend {
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+    }
+
+    .donut-legend-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.9rem;
+        gap: 1rem;
+    }
+
+    .legend-name {
+        color: rgba(255, 255, 255, 0.9);
+        font-weight: 500;
+    }
+
+    .legend-percent {
         color: rgba(255, 255, 255, 0.5);
+        font-size: 0.85rem;
+        min-width: 35px;
+        text-align: right;
     }
 
-    .card-header {
+    /* Decade List */
+    .decade-list {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+    }
+
+    .decade-row {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        text-align: center;
+        padding: 1rem;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 8px;
+    }
+
+    .decade-label {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.6);
+        font-weight: 600;
+    }
+
+    .decade-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #fff;
+    }
+
+    /* Right Section */
+    .right-section {
+        display: flex;
+        flex-direction: column;
+        gap: 1.5rem;
+    }
+
+    /* Featured Card */
+    .featured-card {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 1.5rem;
+        backdrop-filter: blur(10px);
+    }
+
+    .featured-with-image {
+        display: flex;
+        gap: 1rem;
+        align-items: flex-start;
+    }
+
+    .album-cover {
+        width: 120px;
+        height: 120px;
+        flex-shrink: 0;
+        border-radius: 8px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .album-cover img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .featured-info {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+    }
+
+    .featured-label {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.5);
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.75rem;
+    }
+
+    .featured-title {
         font-size: 1.2rem;
         font-weight: 700;
-        letter-spacing: 2px;
-        margin-bottom: 1.5rem;
-    }
-
-    .card-label-small {
-        font-size: 0.8rem;
-        font-weight: 700;
-        letter-spacing: 1px;
-        color: #999;
-        margin-bottom: 1rem;
-    }
-
-    .card-title {
-        font-size: 1.3rem;
-        font-weight: 700;
-        color: #000;
+        color: #fff;
         margin-bottom: 0.5rem;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
     }
 
-    .card-subtitle {
-        font-size: 1rem;
-        color: #666;
+    .featured-artist {
+        font-size: 0.9rem;
+        color: rgba(255, 255, 255, 0.6);
         margin-bottom: 1rem;
     }
 
-    .card-price {
-        font-size: 2rem;
-        font-weight: 900;
-        color: currentColor;
+    .featured-price {
+        font-size: 1.8rem;
+        font-weight: 700;
+        color: #fff;
     }
 
-    /* Genre Breakdown */
-    .genre-breakdown {
-        display: flex;
-        flex-direction: column;
+    /* Mini Stats Grid */
+    .stats-mini-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
         gap: 1rem;
     }
 
-    .genre-item {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
-    }
-
-    .genre-info {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        font-size: 0.9rem;
-    }
-
-    .genre-name {
-        font-weight: 600;
-    }
-
-    .genre-count {
-        opacity: 0.7;
-    }
-
-    .genre-bar {
-        height: 6px;
-        background: rgba(255, 255, 255, 0.2);
-        border-radius: 3px;
-        overflow: hidden;
-    }
-
-    .genre-fill {
-        height: 100%;
-        background: rgba(255, 255, 255, 0.8);
-        transition: width 0.5s ease;
-    }
-
-    /* Decade Grid */
-    .decade-grid {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 1.5rem;
-    }
-
-    .decade-item {
+    .mini-stat {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 1.5rem;
         text-align: center;
+        backdrop-filter: blur(10px);
     }
 
-    .decade-year {
-        font-size: 1.5rem;
+    .mini-label {
+        font-size: 0.8rem;
+        color: rgba(255, 255, 255, 0.6);
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.75rem;
+    }
+
+    .mini-value {
+        font-size: 2rem;
         font-weight: 700;
-        margin-bottom: 0.5rem;
-    }
-
-    .decade-count {
-        font-size: 2.5rem;
-        font-weight: 900;
-        margin-bottom: 0.5rem;
-    }
-
-    .decade-bars {
-        display: flex;
-        gap: 4px;
-        justify-content: center;
-    }
-
-    .decade-bar {
-        width: 8px;
-        height: 24px;
-        background: rgba(255, 255, 255, 0.6);
-        border-radius: 4px;
+        color: #fff;
     }
 
     /* Responsive */
-    @@media (max-width: 1400px) {
-        .stats-grid {
-            grid-template-columns: repeat(3, 1fr);
+    @@media (max-width: 1024px) {
+        .content-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .decade-list {
+            grid-template-columns: repeat(2, 1fr);
         }
     }
 
-    @@media (max-width: 1024px) {
-        .stats-grid {
+    @@media (max-width: 768px) {
+        .metrics-row {
             grid-template-columns: repeat(2, 1fr);
         }
     }
 
     @@media (max-width: 640px) {
-        .stats-grid {
+        .metrics-row {
             grid-template-columns: 1fr;
         }
 
-        .card-large {
-            grid-column: span 1;
+        .decade-list {
+            grid-template-columns: 1fr;
         }
     }
 </style>
@@ -380,7 +439,6 @@
     private decimal averagePrice = 0;
     private Dictionary<string, int> genreData = new();
     private Dictionary<int, int> decadeData = new();
-    private string selectedView = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -400,16 +458,10 @@
         wishlistCount = allRecords.Count(r => r.IsWishlist);
     }
 
-    private VinylRecord? GetMostExpensiveRecord()
+    private VinylRecord? GetRecentlyAddedRecord()
     {
         return records.Where(r => !r.IsWishlist)
-        .OrderByDescending(r => r.Price)
-        .FirstOrDefault();
-    }
-
-    private void SelectView(string view)
-    {
-        selectedView = view;
-        // Future: Could expand a modal or navigate to detailed view
+            .OrderByDescending(r => r.DateAdded)
+            .FirstOrDefault();
     }
 }

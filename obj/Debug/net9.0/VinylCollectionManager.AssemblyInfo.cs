@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("VinylCollectionManager")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d3a39e91deef4467699cd272eeee704c86eec03e")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1da24179cfe7d846c1d1158c01eb9117e451d55a")]
 [assembly: System.Reflection.AssemblyProductAttribute("VinylCollectionManager")]
 [assembly: System.Reflection.AssemblyTitleAttribute("VinylCollectionManager")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
